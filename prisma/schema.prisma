@@ -1,0 +1,78 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Ingredient {
+  id           Int      @id @default(autoincrement())
+  name         String
+  unit         String
+  currentStock Float    @default(0)
+  minStock     Float    @default(0)
+  costPerUnit  Float?
+  recipes      Recipe[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([name])
+}
+
+model MenuItem {
+  id        Int        @id @default(autoincrement())
+  name      String
+  price     Float
+  category  String?
+  recipes   Recipe[]
+  saleItems SaleItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([name])
+  @@index([category])
+}
+
+model Recipe {
+  id           Int        @id @default(autoincrement())
+  menuItem     MenuItem   @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  menuItemId   Int
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  ingredientId Int
+  quantity     Float // Quantity of ingredient used per menu item
+
+  @@unique([menuItemId, ingredientId])
+  @@index([menuItemId])
+  @@index([ingredientId])
+}
+
+model Sale {
+  id        Int        @id @default(autoincrement())
+  total     Float
+  tax       Float
+  subtotal  Float
+  items     SaleItem[]
+  createdAt DateTime   @default(now())
+
+  @@index([createdAt])
+}
+
+model SaleItem {
+  id         Int      @id @default(autoincrement())
+  sale       Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  saleId     Int
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  menuItemId Int
+  name       String   // Stored separately in case menu item changes
+  price      Float    // Price at time of sale
+  quantity   Int
+  subtotal   Float
+
+  @@index([saleId])
+  @@index([menuItemId])
+}
